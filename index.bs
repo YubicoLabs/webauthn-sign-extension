@@ -8174,7 +8174,8 @@ but not support an ML-DSA-87 signing key pair associated with an ML-DSA-87 crede
 
     1. Let |generatedKeyResult| be null.
     1. Let |signatureResult| be null.
-    1. Let |supportedAlgorithmsResult| be null.
+    1. Let |availableAlgorithmsResult| be null.
+    1. Let |unavailableAlgorithmsResult| be null.
 
     1. If <code>|authData|.[=authData/extensions=]["previewSign7"][alg]</code> is present:
 
@@ -8220,75 +8221,12 @@ but not support an ML-DSA-87 signing key pair associated with an ML-DSA-87 crede
         The CBOR map key `sig` is an alias of an integer value,
         defined below in the CDDL for the [=authenticator extension input=] and [=authenticator extension output=].
 
-    1. If <code>|authData|.[=authData/extensions=]["previewSign7"][support]</code> is present,
-        set |supportedAlgorithmsResult| to a [=list=] constructed as follows:
+    1. If <code>|authData|.[=authData/extensions=]["previewSign7"][support]</code> is present:
 
-        1. Let |supportList| be an alias of <code>|authData|.[=authData/extensions=]["previewSign7"][support]</code>.
+        1. Set |availableAlgorithmsResult| to <code>|authData|.[=authData/extensions=]["previewSign7"][support][0]</code>.
 
-        1. Let |parentAlgorithms| be <code>|supportList|[0]</code>
-            parsed as an array of integer values.
-
-        1. Let |childAlgorithms| be an alias of |parentAlgorithms|.
-
-        1. Let |supportListIdx| be an integer initialized to 1.
-
-        1. If <code>|supportList|[|supportListIdx|]</code> is present and is an array,
-            set |childAlgorithms| to <code>|supportList|[|supportListIdx|]</code> parsed as an array of integer values
-            and increment |supportListIdx| by 1.
-
-        1. Let |supportedAlgorithms| be an empty [=set=].
-
-        1. Let |supported| be [FALSE].
-
-        1. If <code>|supportList|[|supportListIdx|]</code> is present and set to a Boolean value:
-            1. Set |supported| to <code>|supportList|[|supportListIdx|]</code>.
-            1. Increment |supportListIdx| by 1.
-
-        1. If |supported| is [FALSE]:
-            1. [=list/For each=] |parentAlg| of |parentAlgorithms|:
-                1. [=list/For each=] |childAlg| of |childAlgorithms|:
-                    1. Add (|parentAlg|, |childAlg|) to |supportedAlgorithms|.
-
-        1. [=While=] <code>|supportList|[|supportListIdx|]</code> [=list/exists=]:
-
-            1. Let |parentStart| be <code>|supportList|[|supportListIdx|]</code>
-                parsed as a nonnegative integer.
-                Increment |supportListIdx| by 1.
-
-            1. Let |parentEnd| be an integer initialized to |parentStart| + 1.
-            1. If <code>|supportList|[|supportListIdx|]</code> is negative:
-                1. Set |parentEnd| to <code>|parentStart| - |supportList|[|supportListIdx|] + 1</code>.
-                    Increment |supportListIdx| by 1.
-
-            1. Let |childStart| be <code>|supportList|[|supportListIdx|]</code>
-                parsed as a nonnegative integer.
-                Increment |supportListIdx| by 1.
-
-            1. Let |childEnd| be an integer initialized to |childStart| + 1.
-            1. If <code>|supportList|[|supportListIdx|]</code> [=list/exists=] and is negative:
-                1. Set |childEnd| to <code>|childStart| - |supportList|[|supportListIdx|] + 1</code>.
-                    Increment |supportListIdx| by 1.
-
-            1. [=For each=] |parentIdx| of [=the range=] |parentStart| to |parentEnd|, exclusive:
-                1. [=For each=] |childIdx| of [=the range=] |childStart| to |childEnd|, exclusive:
-                    1. If |supported| is [FALSE],
-                        [=set/remove=] (|parentAlgorithms|[|parentIdx|], |childAlgorithms|[|childIdx|]) from |supportedAlgorithms|.
-                        Otherwise,
-                        [=set/append=] (|parentAlgorithms|[|parentIdx|], |childAlgorithms|[|childIdx|]) to |supportedAlgorithms|.
-
-        1. [=set/Sort=] |supportedAlgorithms| in ascending order, with |a| being less than |b|
-            if |a|'s first item is less than |b|'s first item
-            or if |a|'s first item equals |b|'s first item and |a|'s second item is less than |b|'s second item.
-
-        1. Set |supportedAlgorithmsResult| to an empty [=list=].
-
-        1. [=list/For each=] |algCombination| of |supportedAlgorithms|:
-            1. [=list/Append=] a new {{AuthenticationExtensionsSignSupportedAlgorithm}} value to |supportedAlgorithmsResult|
-                with the members:
-                - {{AuthenticationExtensionsSignSupportedAlgorithm/credential}}: The first item of |algCombination|.
-                - {{AuthenticationExtensionsSignSupportedAlgorithm/previewSign7}}: The second item of |algCombination|.
-
-        If any of these steps fail, set |supportedAlgorithmsResult| to null.
+        1. If <code>|authData|.[=authData/extensions=]["previewSign7"][support][1]</code> is present,
+            set |unavailableAlgorithmsResult| to <code>|authData|.[=authData/extensions=]["previewSign7"][support][1]</code>.
 
         The CBOR map key `support` is an alias of an integer value,
         defined below in the CDDL for the [=authenticator extension input=] and [=authenticator extension output=].
@@ -8302,7 +8240,8 @@ but not support an ML-DSA-87 signing key pair associated with an ML-DSA-87 crede
 
         - {{AuthenticationExtensionsSignOutputs/generatedKey}}: |generatedKeyResult| if not null, otherwise omit this member.
         - {{AuthenticationExtensionsSignOutputs/signature}}: |signatureResult| if not null, otherwise omit this member.
-        - {{AuthenticationExtensionsSignOutputs/supportedAlgorithms}}: |supportedAlgorithmsResult| if not null, otherwise omit this member.
+        - {{AuthenticationExtensionsSignOutputs/availableAlgorithms}}: |availableAlgorithms| if not null, otherwise omit this member.
+        - {{AuthenticationExtensionsSignOutputs/unavailableAlgorithms}}: |unavailableAlgorithms| if not null, otherwise omit this member.
         - {{AuthenticationExtensionsSignOutputs/errorCode}}:
             <code>|authData|.[=authData/extensions=]["previewSign7"][err]</code> if present, otherwise omit this member.
 
@@ -8320,7 +8259,8 @@ but not support an ML-DSA-87 signing key pair associated with an ML-DSA-87 crede
         AuthenticationExtensionsSignGeneratedKey generatedKey;
         ArrayBuffer                              signature;
         unsigned long                            errorCode;
-        sequence<AuthenticationExtensionsSignSupportedAlgorithm> supportedAlgorithms;
+        sequence<COSEAlgorithmIdentifier>        availableAlgorithms;
+        sequence<COSEAlgorithmIdentifier>        unavailableAlgorithms;
     };
     </xmp>
 
@@ -8355,22 +8295,27 @@ but not support an ML-DSA-87 signing key pair associated with an ML-DSA-87 crede
             This communicates error conditions from the [=authenticator=] that only the [=[RP]=] can resolve,
             and appears only when the [=client extension input=] is otherwise well-formed.
 
-        :   <dfn>supportedAlgorithms</dfn>
-        ::  A sequence of pairs of {{COSEAlgorithmIdentifier}} values
-            indicating a combination of associated [=credential=] algorithm and `previewSign7` signing algorithm
-            supported by the [=authenticator=].
+        :   <dfn>availableAlgorithms</dfn>
+        ::  A sequence of {{COSEAlgorithmIdentifier}} values
+            indicating `previewSign7` signing algorithms the [=authenticator=] supports with the associated [=credential=].
+            Its order is unspecified.
             MAY be present in both [=registration ceremony|registration=] and [=authentication ceremonies=].
             Present only if the {{AuthenticationExtensionsSignInputs/support}} input was present and set to [TRUE]
             or if {{AuthenticationExtensionsSignOutputs/errorCode}} is present
             and set to `unsupported-algorithm` or `unsupported-algorithm-combination`,
             but MAY be absent even in those cases at the authenticator's discretion.
+            Its order is unspecified.
 
-            When present, its value is a sequence of pairs indicating one combination of supported algorithms.
-            Any algorithm or combination not included is not supported.
+        :   <dfn>unavailableAlgorithms</dfn>
+        ::  A sequence of {{COSEAlgorithmIdentifier}} values
+            indicating `previewSign7` signing algorithms the [=authenticator=] supports,
+            but not with the current associated [=credential=].
+            Its order is unspecified.
+            MAY be present in both [=registration ceremony|registration=] and [=authentication ceremonies=]
+            only if {{AuthenticationExtensionsSignOutputs/availableAlgorithms}} is present.
 
-            The sequence MUST be ordered in ascending numeric order of
-            {{AuthenticationExtensionsSignSupportedAlgorithm/credential}} first,
-            and ascending numeric order of {{AuthenticationExtensionsSignSupportedAlgorithm/previewSign7}} second.
+            The {{AuthenticationExtensionsSignGenerateKeyInputs/prioritizeOverParent}} input can be used
+            to create a new associated credential to support these signing algorithms.
     </div>
 
     <xmp class="idl">
@@ -8424,22 +8369,6 @@ but not support an ML-DSA-87 signing key pair associated with an ML-DSA-87 crede
             except the `previewSign7` [=authenticator extension output=] contains a `flags` member
             indicating the [=user verification=] policy for the signing key
             instead of the `alg` and `sig` members.
-    </div>
-
-   <xmp class="idl">
-    dictionary AuthenticationExtensionsSignSupportedAlgorithm {
-        required COSEAlgorithmIdentifier credential;
-        required COSEAlgorithmIdentifier previewSign7;
-    };
-    </xmp>
-
-    <div dfn-type="dict-member" dfn-for="AuthenticationExtensionsSignSupportedAlgorithm">
-        :   <dfn>credential</dfn>
-        ::  A supported algorithm for the associated [=credential=].
-
-        :   <dfn>previewSign7</dfn>
-        ::  A supported `previewSign7` extension signing algorithm supported
-            when the associated [=credential=]'s algorithm is {{AuthenticationExtensionsSignSupportedAlgorithm/credential}}.
     </div>
 
 
@@ -8632,7 +8561,7 @@ but not support an ML-DSA-87 signing key pair associated with an ML-DSA-87 crede
 
         1. If |chosenAlg| is null:
 
-            1. Let `support-value` be an array describing what algorithms and algorithm combinations the authenticator supports
+            1. Let `support-value` be an array describing what algorithms the authenticator supports
                 in the format described in the authenticator extension output section.
 
             1. If |unsupportedCombination| is [TRUE],
@@ -8782,7 +8711,7 @@ but not support an ML-DSA-87 signing key pair associated with an ML-DSA-87 crede
     1. If <code>|extInput|[support]</code> is present and set to [TRUE],
         add the following entries to |extOutput|:
 
-        - `support`: An array describing what algorithms and algorithm combinations the authenticator supports
+        - `support`: An array describing what algorithms the authenticator supports
             in the format described in the authenticator extension output section.
 
             The authenticator MAY omit this member if including it
@@ -8817,9 +8746,9 @@ but not support an ML-DSA-87 signing key pair associated with an ML-DSA-87 crede
           ; Error output
           err   => previewSignError,         ; Signature or key generation error
         )
-        ? support => previewSignSupport,     ; Supported algorithms and combinations
+        ? support => previewSignSupport,     ; Supported algorithms
         //
-        support => previewSignSupport,       ; Supported algorithms and combinations
+        support => previewSignSupport,       ; Supported algorithms
       }
 
       / {
@@ -8843,32 +8772,12 @@ but not support an ML-DSA-87 signing key pair associated with an ML-DSA-87 crede
     )
 
     previewSignSupport = [
-      // Supported top-level credential algorithms, ordered from most to least preferred
-      parent-algorithms: [+ COSEAlgorithmIdentifier ],
-      // Supported previewSign7 algorithms, ordered from most to least preferred,
-      // or absent if equal to parent-algorithms
-      ? algorithms: [+ COSEAlgorithmIdentifier ],
+      // previewSign7 algorithms supported with the associated top-level credential, in unspecified order.
+      available: [+ COSEAlgorithmIdentifier ],
 
-      // Optional sparse matrix of supported combinations
-      // of parent credential algorithm and previewSign key algorithm.
-      // If absent, then ALL combinations are supported.
-      ? (
-        // If true, then subsequent items define combinations that are supported and every other combination is NOT supported.
-        // If false, then subsequent items define combinations that are NOT supported and every other combination IS supported.
-        supported: bool,
-
-        // Sparse matrix of supported or unsupported (as indicated by `supported`) algorithm combinations
-        + (
-            ; Index range of parent-algorithms
-            parent-start: uint,
-            ? parent-len: nint,
-            ; Index range of algorithms that are or are not supported
-            ; in combination with any parent credential algorithm in the preceding parent range
-            child-start: uint,
-            ? child-len: nint,
-        ),
-      ),
-    ]
+      // previewSign7 algorithms that could be supported only with a different associated top-level credential algorithm,
+      // in unspecified order, or omitted if empty. SHOULD be disjoint from the preceding item.
+      ? unavailable: [+ COSEAlgorithmIdentifier ],
     ```
 
     :   alg
@@ -8882,59 +8791,48 @@ but not support an ML-DSA-87 signing key pair associated with an ML-DSA-87 crede
         MAY be present in [=authentication ceremonies=] unless `alg` or `err` is present.
 
     :   support
-    ::  A definition of supported algorithms and combinations of parent credential algorithm and `previewSign7` key algorithm.
+    ::  A definition of supported `previewSign7` key algorithms.
         Present only if the `support` input was present and set to [TRUE]
         or if the `err` output is present and set to `unsupported-algorithm` or `unsupported-algorithm-combination`,
         but MAY be absent even in those cases at the authenticator's discretion.
 
-        Its value is an array containing at least two items.
+        Its value is an array containing at least one item.
 
-        The first item, labeled `parent-algorithms` in the CDDL,
-        is an array of COSE algorithm identifiers supported as top-level [=credential=] algorithms
-        in the authenticator's order of preference.
+        The first item, labeled `available` in the CDDL,
+        is an array of COSE algorithm identifiers supported as `alg` inputs with the current associated [=credential=],
+        in unspecified order.
         Note that unlike {{PublicKeyCredentialCreationOptions/pubKeyCredParams}}
         and the [[FIDO-CTAP]] `authentiatorGetInfo` member `algorithms` (0x0A),
-        `parent-algorithms` contains only the {{COSEAlgorithmIdentifier}} value,
+        `algorithms` contains only the {{COSEAlgorithmIdentifier}} value,
         not {{PublicKeyCredentialParameters}} objects.
 
-        The second item, labeled `algorithms` in the CDDL,
-        is either an array of COSE algorithm identifiers supported as `alg` inputs,
-        in the authenticator's order of preference,
-        or absent if `algorithms` equals `parent-algorithms`.
+        The second item, labeled `unavailable` in the CDDL,
+        is either an array of COSE algorithm identifiers supported as `alg` inputs
+        but not with the current associated [=credential=],
+        in unspecified order,
+        or absent if it would be empty.
 
-        The third and subsequent items, if present,
-        define combinations of parent credential algorithm and `previewSign7` algorithm that are or are not supported.
-        The third item is labeled `supported` in the CDDL.
-        If absent, then ALL combinations are supported.
-        If [TRUE], then subsequent items describe combinations that are supported and every other combination is NOT supported.
-        If [FALSE], then subsequent items describe combinations that are NOT supported and every other combination is supported.
-
-        Subsequent items cycle between labels `parent-start`, optional `parent-len`, `child-start` and optional `child-len`.
-        Each `parent-start` item is the start index of a sub-range of `parent-algorithms`.
-        If immediately followed by a `parent-len` item, then the length of the range is `-(parent-len) + 1`.
-        If immediately followed by a `child-start` item, then the length of the range is 1.
-        The `child-start` item immediately following a `parent-start` or `parent-len`
-        is the start index of a sub-range of `algorithms`.
-        If immediately followed by a `child-len` item, then the length of the range is `-(child-len) + 1`.
-        If immediately followed by a `parent-start` item or the end of the array, then the length of the range is 1.
-        Given these two ranges of parent and child indices,
-        each combination of parent and child index identifies one combination of parent and `previewSign7` algorithm
-        that is supported if `supported` is [TRUE] or not supported if `supported` is [FALSE].
-        In other words, the two ranges define a "rectangle" in the table of combinations.
-        Further items define additional pairs of index ranges.
+        See also the `prioritize-over-parent` input.
 
         For example, the following CDDL describes a `previewSign7` extension output
-        indicating that the authenticator supports the same set of `previewSign7` algorithms as parent credential algorithms:
-        ES256, Ed25519, ES384, ML-DSA-44, ML-DSA-65 and ML-DSA-87 in that order of preference.
-        It supports all combinations except those where both the parent credential and the `previewSign7` key
-        are ML-DSA keys larger than ML-DSA-44:
+        indicating that the extension supports
+        ES256, Ed25519, ES384, ML-DSA-44 and ML-DSA-87,
+        and all are supported with the current associated credential.
         ```
         { 8: [
-          [-7, -8, -35, -48, -49, -50],  ; Supported parent credential algorithms
-                         ; previewSign7 algorithms are the same as parent algorithms
-          false,         ; Subsequent items denote unsupported combinations
-          3, 4, -1,      ; ML-DSA-44 parent disallows ML-DSA-65 or ML-DSA-87 child
-          4, -1, 3, -2,  ; ML-DSA-65 or ML-DSA-87 parent disallows any ML-DSA child
+          [-7, -8, -35, -48, -50],  ; Algorithms supported with current associated credential
+          ; Second item omitted; current associated credential supports all algorithms
+        ] }
+        ```
+
+        For example, the following CDDL describes a `previewSign7` extension output
+        indicating that the `previewSign7` extension supports
+        ES256, Ed25519, ES384, ML-DSA-44 and ML-DSA-87,
+        but the current associated credential does not support ML-DSA-87.
+        ```
+        { 8: [
+          [-7, -8, -35, -48],       ; Algorithms supported with current associated credential
+          [-50],                    ; ML-DSA-87 would be supported with some different associated credential
         ] }
         ```
 
@@ -9080,6 +8978,11 @@ To decode |kh|, producing the output |chosenAlg|, |signFlags| and |auxIkm|, perf
     - Published: TBD
     - Changed extension identifier to `previewSign7`.
     - Added client input `generateKey.prioritizeOverParent` and authenticator input `prioritize-over-parent`.
+    - Simplified `support` output:
+        - Client output `supportedAlgorithms` output replaced with `availableAlgorithms` and `unavailableAlgorithms` outputs.
+            Client processing simplified to simply passing through arrays from authenticator output.
+        - Authenticator output `previewSignSupport` remodeled to an array containing 1 or 2 arrays of `COSEAlgorithmIdentifier` values:
+            algorithms supported with the parent credential and algorithms supported but not with the current parent credential.
     - Fixed descriptions of `support` and `supportedAlgorithms` outputs neglecting to mention
         the output may also be present when `errorCode`/`err` is present.
 
