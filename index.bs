@@ -8334,9 +8334,10 @@ but not support an ML-DSA-87 signing key pair associated with an ML-DSA-87 crede
             indicating a combination of associated [=credential=] algorithm and `previewSign7` signing algorithm
             supported by the [=authenticator=].
             MAY be present in both [=registration ceremony|registration=] and [=authentication ceremonies=].
-            Present only if the {{AuthenticationExtensionsSignInputs/support}} input was present and set to [TRUE],
-            but MAY be absent even if {{AuthenticationExtensionsSignInputs/support}} was [TRUE]
-            if {{AuthenticationExtensionsSignOutputs/generatedKey}} or {{AuthenticationExtensionsSignOutputs/signature}} is present.
+            Present only if the {{AuthenticationExtensionsSignInputs/support}} input was present and set to [TRUE]
+            or if {{AuthenticationExtensionsSignOutputs/errorCode}} is present
+            and set to `unsupported-algorithm` or `unsupported-algorithm-combination`,
+            but MAY be absent even in those cases at the authenticator's discretion.
 
             When present, its value is a sequence of pairs indicating one combination of supported algorithms.
             Any algorithm or combination not included is not supported.
@@ -8830,8 +8831,9 @@ but not support an ML-DSA-87 signing key pair associated with an ML-DSA-87 crede
 
     :   support
     ::  A definition of supported algorithms and combinations of parent credential algorithm and `previewSign7` key algorithm.
-        Present only if the `support` input was present and set to [TRUE],
-        but MAY be absent even if `support` was [TRUE] if `alg` or `sig` is present.
+        Present only if the `support` input was present and set to [TRUE]
+        or if the `err` output is present and set to `unsupported-algorithm` or `unsupported-algorithm-combination`,
+        but MAY be absent even in those cases at the authenticator's discretion.
 
         Its value is an array containing at least two items.
 
@@ -9025,6 +9027,8 @@ To decode |kh|, producing the output |chosenAlg|, |signFlags| and |auxIkm|, perf
 - Version 7
     - Published: TBD
     - Changed extension identifier to `previewSign7`.
+    - Fixed descriptions of `support` and `supportedAlgorithms` outputs neglecting to mention
+        the output may also be present when `errorCode`/`err` is present.
 
 - Version 6
     - Published: 2026-11-27
