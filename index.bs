@@ -8002,6 +8002,7 @@ but not support an ML-DSA-87 signing key pair associated with an ML-DSA-87 crede
     <xmp class="idl">
     dictionary AuthenticationExtensionsSignGenerateKeyInputs {
         required sequence<COSEAlgorithmIdentifier> algorithms;
+        boolean prioritizeOverParent = false;
     };
     </xmp>
 
@@ -8010,6 +8011,28 @@ but not support an ML-DSA-87 signing key pair associated with an ML-DSA-87 crede
         ::  A list of acceptable signature algorithms, ordered from most preferred to least preferred.
             The [=authenticator=] will create a signing key pair for the most preferred algorithm possible.
             If none of the listed algorithms are supported, the [=registration ceremony=] fails.
+
+        :   <dfn>prioritizeOverParent</dfn>
+        ::  If set to [TRUE] in a [=registration ceremony=],
+            then {{AuthenticationExtensionsSignGenerateKeyInputs/algorithms}} takes precedence
+            over {{PublicKeyCredentialCreationOptions/pubKeyCredParams}}.
+            Has no effect in [=authentication ceremonies=].
+
+            For example, if the [=authenticator=] supports ML-DSA-44 (`-48`)
+            but cannot support this algorithm for both the top-level [=credential=] and the signing key
+            simultaneously,
+            then with <code>{{AuthenticationExtensionsSignGenerateKeyInputs/algorithms}}: [-48, -7]</code>
+            and <code>{{PublicKeyCredentialCreationOptions/pubKeyCredParams}}: [-48, -7]</code>:
+
+            - With <code>{{AuthenticationExtensionsSignGenerateKeyInputs/prioritizeOverParent}}: true</code>,
+                the [=authenticator=] first picks ML-DSA-44 (`-48`) as the signing key algorithm
+                and considers {{PublicKeyCredentialCreationOptions/pubKeyCredParams}} second.
+                The top-level credential therefore falls back to ES256 (`-7`).
+
+            - With <code>{{AuthenticationExtensionsSignGenerateKeyInputs/prioritizeOverParent}}: false</code> or unspecified,
+                the [=authenticator=] first picks ML-DSA-44 (`-48`) as the top-level credential key algorithm
+                and considers {{AuthenticationExtensionsSignGenerateKeyInputs/algorithms}} second.
+                The signing key algorithm therefore falls back to ES256 (`-7`).
     </div>
 
     <xmp class="idl">
@@ -8091,7 +8114,10 @@ but not support an ML-DSA-87 signing key pair associated with an ML-DSA-87 crede
             - `flags`: The CDDL value `0b101` if |uvPolicy| is set to {{UserVerificationRequirement/required}},
                 otherwise the CDDL value `0b001`.
 
-            The CBOR map keys `alg` and `flags` are aliases of integer values,
+            - `prioritize-over-parent`: [TRUE] if <code>|extSign|.{{AuthenticationExtensionsSignInputs/generateKey}}.{{AuthenticationExtensionsSignGenerateKeyInputs/prioritizeOverParent}}</code>
+                is [TRUE], otherwise omit this entry.
+
+            The CBOR map keys `alg`, `flags` and `prioritize-over-parent` are aliases of integer values,
             defined below in the CDDL for the [=authenticator extension input=] and [=authenticator extension output=].
 
     1. If <code>|extSign|.{{AuthenticationExtensionsSignInputs/signByCredential}}</code> is present:
@@ -8428,6 +8454,7 @@ but not support an ML-DSA-87 signing key pair associated with an ML-DSA-87 crede
     tbs = 6
     args = 7
     support = 8
+    prioritize-over-parent = 9
 
     generateKeyInputs = (
       alg        => [ + COSEAlgorithmIdentifier ],
@@ -8435,6 +8462,7 @@ but not support an ML-DSA-87 signing key pair associated with an ML-DSA-87 crede
                       require-up:    0b001,
                       require-uv:    0b100,
                       require-up-uv: 0b101) .default 0b001,
+      ? prioritize-over-parent => bool .default false,
     )
     signInputs = (
       kh         => bstr,
@@ -8482,6 +8510,12 @@ but not support an ML-DSA-87 signing key pair associated with an ML-DSA-87 crede
 
         This setting is recorded in the [=attestation object=] for the signing key pair.
 
+    :   prioritize-over-parent
+    ::  If set to [TRUE] in [=authenticatorMakeCredential=],
+        then `alg` takes precedence over |credTypesAndPubKeyAlgs|.
+        MAY be present in [=registration ceremonies=] and [=authentication ceremonies=],
+        only if `alg` is present.
+
     :   kh
     ::  The [=signing key handle=] to use for generating the signature.
         MUST NOT be present during [=registration ceremonies=].
@@ -8519,7 +8553,8 @@ but not support an ML-DSA-87 signing key pair associated with an ML-DSA-87 crede
 : Authenticator extension processing
 :: These processing steps use the |hash| and |extensions| parameters
     of the [=authenticatorMakeCredential=] or [=authenticatorGetAssertion=] operation,
-    and the |attestationFormat| and |enterpriseAttestationPossible| variables in the [=authenticatorMakeCredential=] operation.
+    and the |attestationFormat|, |enterpriseAttestationPossible| and |credTypesAndPubKeyAlgs| variables
+    in the [=authenticatorMakeCredential=] operation.
 
     Extension outputs for error conditions are denoted as CDDL using key and value aliases
     defined below in the CDDL for the [=authenticator extension output=].
@@ -8536,7 +8571,8 @@ but not support an ML-DSA-87 signing key pair associated with an ML-DSA-87 crede
         For example this includes, but is not limited to, the following failure cases:
 
         - <code>|extInput|</code> [=map/is empty=].
-        - <code>|extInput|[flags]</code> is present and <code>|extInput|[alg]</code> is not present.
+        - <code>|extInput|[flags]</code> or <code>|extInput|[prioritize-over-parent]</code> is present
+            and <code>|extInput|[alg]</code> is not present.
         - <code>|extInput|[flags]</code> is present and not equal to one of the values
             `unattended` (`0b000`), `require-up` (`0b001`), `require-uv` (`0b100`) or `require-up-uv` (`0b101`).
         - At least one of <code>|extInput|[kh]</code>, <code>|extInput|[tbs]</code> or <code>|extInput|[args]</code> is present
@@ -8575,8 +8611,24 @@ but not support an ML-DSA-87 signing key pair associated with an ML-DSA-87 crede
                 set |chosenAlg| to |candidateAlg| and [=/break=].
 
             1. If the [=authenticator=] can support |candidateAlg| for signing operations,
-                but not in combination with the algorithm of the associated [=public key credential=],
-                set |unsupportedCombination| to [TRUE].
+                but not in combination with the algorithm of the associated [=public key credential=]:
+
+                1. If the current authenticator operation is [=authenticatorMakeCredential=]
+                    and <code>|extInput|[prioritize-over-parent]</code> is present and set to [TRUE],
+                    then [=list/for each=] |candidateParentTypeAndAlg| in |credTypesAndPubKeyAlgs|:
+
+                    1. If the authenticator supports |candidateAlg| for signing operations
+                        in combination with the public key credential algorithm of |candidateParentTypeAndAlg|
+                        as the algorithm of the associated credential,
+                        set |credTypesAndPubKeyAlgs| to «|candidateParentTypeAndAlg|»
+                        and restart the [=authenticatorMakeCredential=] operation from
+                        generating the credential key pair.
+
+                        Authenticators SHOULD implement this as pre-processing the `previewSign7` extension input
+                        and choosing both the associated credential algorithm and the signing key algorithm
+                        before generating the credential key pair, rather than literally restarting the operation.
+
+                1. Set |unsupportedCombination| to [TRUE].
 
         1. If |chosenAlg| is null:
 
@@ -8666,7 +8718,7 @@ but not support an ML-DSA-87 signing key pair associated with an ML-DSA-87 crede
                 The authenticator MAY encode the attestation object directly into this byte array,
                 skipping |attObjStr| and |attObjInt| as intermediate representations.
 
-        The CBOR map keys `err`, `support`, `alg`, `flags` and `att-obj` are aliases of integer values,
+        The CBOR map keys `err`, `support`, `alg`, `flags`, `prioritize-over-parent` and `att-obj` are aliases of integer values,
         defined above and below in the CDDL for the [=authenticator extension input=] and [=authenticator extension output=].
 
     1. If <code>|extInput|[kh]</code> or <code>|extInput|[tbs]</code> is present:
@@ -9027,6 +9079,7 @@ To decode |kh|, producing the output |chosenAlg|, |signFlags| and |auxIkm|, perf
 - Version 7
     - Published: TBD
     - Changed extension identifier to `previewSign7`.
+    - Added client input `generateKey.prioritizeOverParent` and authenticator input `prioritize-over-parent`.
     - Fixed descriptions of `support` and `supportedAlgorithms` outputs neglecting to mention
         the output may also be present when `errorCode`/`err` is present.
 
