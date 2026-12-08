@@ -8998,6 +8998,7 @@ To decode |kh|, producing the output |chosenAlg|, |signFlags| and |auxIkm|, perf
     - Fixed descriptions of `support` and `supportedAlgorithms` outputs neglecting to mention
         the output may also be present when `errorCode`/`err` is present.
     - Rename reference `[[I-D.cose-2p-algs]]` to `[[I-D.cose-split-algs]]` and update from individual-draft to WG draft.
+    - Added section "The `previewSign7` extension" to privacy considerations.
 
 - Version 6
     - Published: 2026-11-27
@@ -10479,6 +10480,34 @@ only to the operating system user that created that [=platform credential=].
 The {{getClientCapabilities}} method assists [=[WRPS]=] in crafting registration and authentication experiences which have a high chance of success with the client and/or user.
 
 A [=WebAuthn Client's=] support or lack of support of a capability may pose a fingerprinting risk. To reduce this risk, clients SHOULD prefer to omit a key from the returned record rather than returning a value of false. Omitting the key (as described in [[#sctn-getClientCapabilities]]) provides less fingerprinting surface than explicitly confirming a feature is unsupported. Client implementations MAY also wish to limit capability disclosures based on client policy and/or user consent.
+
+
+### The `previewSign7` extension ### {#sctn-previewSign7-ext-privacy}
+
+[[#sctn-sign-extension]] defines the feature detection outputs
+{{AuthenticationExtensionsSignOutputs/availableAlgorithms}} and {{AuthenticationExtensionsSignOutputs/unavailableAlgorithms}},
+which could be used by a malicious [=authenticator=] to smuggle covert information to a colluding [=[RP]=].
+The corresponding authenticator output is returned to the [=client=] as an [=unsigned extension output=],
+which enables the client to enforce a canonical ordering to reduce fingerprinting exposure
+and to censor these outputs if the client suspects malicious use of them.
+
+The extension's other outputs
+{{AuthenticationExtensionsSignOutputs/generatedKey}} and {{AuthenticationExtensionsSignOutputs/signature}}
+could also be used to smuggle covert information,
+but this cannot be prevented without disrupting the function of the extension.
+A [=[RP]=] can access these outputs only after completing a [=registration ceremony|registration=] or [=authentication ceremony=],
+including any user authorization gesture required for that ceremony.
+
+A colluding [=[RP]=] and [=authenticator=] could use the extension's
+{{AuthenticationExtensionsSignInputs/generateKey}} and {{AuthenticationExtensionsSignInputs/signByCredential}} inputs
+to transmit special values that influence the authenticator's operations,
+for example to return de-anonymization or user tracking handles.
+This cannot be prevented without disrupting the function of the extension,
+especially since the {{AuthenticationExtensionsSignSignInputs/tbs}} input by design carries arbitrary binary data.
+This capability is already present in the top-level {{PublicKeyCredentialCreationOptions/challenge}} input.
+
+Signing keys created by the extension inherit the [=scope=] and origin restrictions of their associated [=credential=].
+
 
 ## Privacy considerations for [=[RPS]=] ## {#sctn-privacy-considerations-rp}
 
