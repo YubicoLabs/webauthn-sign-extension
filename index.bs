@@ -8060,18 +8060,18 @@ but not support an ML-DSA-87 signing key pair associated with an ML-DSA-87 crede
 
             Note: Depending on the signing algorithm,
             this may or may not need to be pre-hashed by the [=[RP]=].
-            See for example [[I-D.cose-2p-algs]] for some definitions of signature algorithms
+            See for example [[I-D.cose-split-algs]] for some definitions of signature algorithms
             that expect the [=[RP]=] to pre-hash the data to be signed.
 
         :   <dfn>additionalArgs</dfn>
         ::  Additional arguments to the signing algorithm, if needed.
-            If present, this MUST contain a CBOR map encoding a COSE_Sign_Args object [[!I-D.cose-2p-algs]].
+            If present, this MUST contain a CBOR map encoding a COSE_Sign_Args object [[!I-D.cose-split-algs]].
             Refer to the definition of the COSE algorithm identifier for how to construct this value;
             if no instruction is given, omit this member.
     </div>
 
     {{COSESignArgs}} is a type alias for a {{BufferSource}}
-    that MUST contain a CBOR map encoding a COSE_Sign_Args object [[!I-D.cose-2p-algs]].
+    that MUST contain a CBOR map encoding a COSE_Sign_Args object [[!I-D.cose-split-algs]].
 
 
 : Client extension processing
@@ -8352,12 +8352,12 @@ but not support an ML-DSA-87 signing key pair associated with an ML-DSA-87 crede
         :   <dfn>algorithm</dfn>
         ::  The algorithm identifier chosen from the {{AuthenticationExtensionsSignGenerateKeyInputs/algorithms}} input.
             This MAY be different from the `alg (3)` attribute of {{AuthenticationExtensionsSignGeneratedKey/publicKey}},
-            for example if the chosen algorithm is a split algorithm [[!I-D.cose-2p-algs]]
+            for example if the chosen algorithm is a split algorithm [[!I-D.cose-split-algs]]
             in which case {{AuthenticationExtensionsSignGeneratedKey/algorithm}} SHOULD identify the split signing algorithm
             while the `alg (3)` attribute of {{AuthenticationExtensionsSignGeneratedKey/publicKey}}
             SHOULD identify the corresponding verification procedure.
 
-            The [=[RP]=] MAY use this when constructing a COSE_Sign_Args structure [[!I-D.cose-2p-algs]]
+            The [=[RP]=] MAY use this when constructing a COSE_Sign_Args structure [[!I-D.cose-split-algs]]
             as the {{AuthenticationExtensionsSignSignInputs/additionalArgs}} argument to subsequent signing operations.
 
             This member is intended for use by [=[RPS]=] that do not request [=attestation=].
@@ -8415,7 +8415,7 @@ but not support an ML-DSA-87 signing key pair associated with an ML-DSA-87 crede
     )
     ```
 
-    The CDDL type `COSE_Sign_Args` is defined in [[!I-D.cose-2p-algs]].
+    The CDDL type `COSE_Sign_Args` is defined in [[!I-D.cose-split-algs]].
 
     :   alg
     ::  A list of acceptable signature algorithms, ordered from most preferred to least preferred.
@@ -8464,7 +8464,7 @@ but not support an ML-DSA-87 signing key pair associated with an ML-DSA-87 crede
     ::  Additional arguments to the signing algorithm, if needed by the signing algorithm.
         MUST NOT be present during [=registration ceremonies=].
         MAY be present during [=authentication ceremonies=] only if `kh` and `tbs` are present and `alg` is absent.
-        If present, this MUST contain a CBOR map encoding a COSE_Sign_Args object [[!I-D.cose-2p-algs]].
+        If present, this MUST contain a CBOR map encoding a COSE_Sign_Args object [[!I-D.cose-split-algs]].
 
     :   support
     ::  The Boolean value [TRUE] to request information about what algorithms the authenticator supports,
@@ -8661,7 +8661,7 @@ but not support an ML-DSA-87 signing key pair associated with an ML-DSA-87 crede
             An example implementation of this decoding is given in [[#sctn-sign-extension-example-key-handle-encoding]].
 
         1. If <code>|extInput|[args]</code> is present,
-            let |args| be <code>|extInput|[args]</code> decoded as a COSE_Sign_Args structure [[!I-D.cose-2p-algs]].
+            let |args| be <code>|extInput|[args]</code> decoded as a COSE_Sign_Args structure [[!I-D.cose-split-algs]].
             Otherwise let |args| be null.
 
             If decoding fails,
@@ -8985,6 +8985,7 @@ To decode |kh|, producing the output |chosenAlg|, |signFlags| and |auxIkm|, perf
             algorithms supported with the parent credential and algorithms supported but not with the current parent credential.
     - Fixed descriptions of `support` and `supportedAlgorithms` outputs neglecting to mention
         the output may also be present when `errorCode`/`err` is present.
+    - Rename reference `[[I-D.cose-2p-algs]]` to `[[I-D.cose-split-algs]]` and update from individual-draft to WG draft.
 
 - Version 6
     - Published: 2026-11-27
@@ -9087,7 +9088,7 @@ To decode |kh|, producing the output |chosenAlg|, |signFlags| and |auxIkm|, perf
     - Changed error code when `allowList` is empty
     - Moved `att-obj` from authenticator data to unsigned extension outputs and client extension outputs
     - Changed `key-refs: [+ bstr]` authenticator input to single `key-ref: bstr`
-    - Reference [[I-D.cose-2p-algs]] instead of ARKG for definition of COSE_Key_Ref
+    - Reference `[[I-D.cose-2p-algs]]` instead of ARKG for definition of COSE_Key_Ref
     - Deleted `generatedKey.keyHandle` client extension output
     - Added `alg` authenticator output and `generatedKey.algorithm` client output
     - Renamed `phData` input to `tbs`
@@ -11765,12 +11766,12 @@ The following changes were made to improve clarity, readability, navigability an
     "date": "ongoing"
   },
 
-  "I-D.cose-2p-algs": {
+  "I-D.cose-split-algs": {
     "authors": ["Emil Lundberg", "Michael B. Jones"],
-    "title": "COSE Algorithms for Two-Party Signing",
-    "href": "https://datatracker.ietf.org/doc/draft-lundberg-cose-two-party-signing-algs/01/",
-    "status": "IETF Internet-Draft",
-    "date": "3 March, 2025"
+    "title": "Split Signing Algorithms for COSE",
+    "href": "https://datatracker.ietf.org/doc/draft-ietf-cose-split-signing-algs/02/",
+    "status": "IETF WG Document",
+    "date": "2 November, 2026"
   }
 
 }
