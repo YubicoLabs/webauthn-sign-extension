@@ -8992,7 +8992,7 @@ To decode |kh|, producing the output |chosenAlg|, |signFlags| and |auxIkm|, perf
     - Added client input `generateKey.prioritizeOverParent` and authenticator input `prioritize-over-parent`.
     - Simplified `support` output:
         - Client output `supportedAlgorithms` output replaced with `availableAlgorithms` and `unavailableAlgorithms` outputs.
-            Client processing simplified to simply passing through arrays from authenticator output.
+            Client processing simplified to simply passing through (and sorting) arrays from authenticator output.
         - Authenticator output `previewSignSupport` remodeled to an array containing 1 or 2 arrays of `COSEAlgorithmIdentifier` values:
             algorithms supported with the parent credential and algorithms supported but not with the current parent credential.
     - Fixed descriptions of `support` and `supportedAlgorithms` outputs neglecting to mention
