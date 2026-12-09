@@ -8162,6 +8162,12 @@ but not support an ML-DSA-87 signing key pair associated with an ML-DSA-87 crede
             The CBOR map keys `kh`, `tbs` and `args` are aliases of integer values,
             defined below in the CDDL for the [=authenticator extension input=] and [=authenticator extension output=].
 
+    1. If <code>|extSign|.{{AuthenticationExtensionsSignInputs/support}}</code> is present and set to [TRUE],
+        set <code>|authenticatorInput|[support]</code> to [TRUE].
+
+        The CBOR map key `support` is an alias of an integer value,
+        defined below in the CDDL for the [=authenticator extension input=] and [=authenticator extension output=].
+
     1. Set the `previewSign7` authenticator extension input to |authenticatorInput|.
 
     1. Wait for the [=authenticatorMakeCredential=] or [=authenticatorGetAssertion=] operation to finish successfully.
@@ -8999,6 +9005,7 @@ To decode |kh|, producing the output |chosenAlg|, |signFlags| and |auxIkm|, perf
         the output may also be present when `errorCode`/`err` is present.
     - Rename reference `[[I-D.cose-2p-algs]]` to `[[I-D.cose-split-algs]]` and update from individual-draft to WG draft.
     - Added section "The `previewSign7` extension" to privacy considerations.
+    - Added missing client processing step to set `support` in the authenticator input.
 
 - Version 6
     - Published: 2026-11-27
